@@ -1,0 +1,7 @@
+# Proxmox Backup Server / Proxmox VE / Debian on a DXP2800.
+CLI=/usr/local/bin/ugreen_leds_cli
+WRITE_PROTOCOL=                          # default protocol on Intel models
+BRIGHTNESS=64
+NETIFS=(nic0)                            # PVE/PBS 9+ name ports nic0, nic1, ...
+DISK_SERIALS=(SERIAL_BAY1 SERIAL_BAY2 - -)   # 2-bay box: "- -" switches off the unused disk3/disk4 LEDs
+STATE_DIR=/run/ugreen-led-status

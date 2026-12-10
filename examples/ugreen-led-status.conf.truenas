@@ -1,0 +1,7 @@
+# TrueNAS SCALE / HexOS on a DXP4800 GT. Files live on an unencrypted pool dataset.
+CLI=/mnt/<pool>/admin/ugreen-leds/ugreen_leds_cli
+WRITE_PROTOCOL=smbus-block               # required on the DXP4800 GT
+BRIGHTNESS=64
+NETIFS=(enp10s0 enp5s0)                  # physical ports; LED is "up" if any has a link
+DISK_SERIALS=(SERIAL_BAY1 SERIAL_BAY2 SERIAL_BAY3 SERIAL_BAY4)   # "-" for an empty bay
+STATE_DIR=/run/ugreen-led-status

@@ -1,0 +1,123 @@
+#!/bin/bash
+# ugreen-led-status - drive UGREEN NAS front LEDs from system state via ugreen_leds_cli.
+# Userspace only: needs the stock i2c-dev module, NOT the led-ugreen kernel module
+# (the CLI refuses to work while led-ugreen is loaded).
+#
+# Usage: ugreen-led-status <config-file> [update|off]
+#   update  set power / network / disk LEDs from current state (run every minute)
+#   off     turn all LEDs off (shutdown)
+#
+# LED meaning
+#   power   white = OK | amber blinking = a ZFS pool is not healthy
+#   netdev  blue = link up + gateway reachable | amber = link up, no gateway | red blinking = no link
+#   diskN   green = present, SMART OK (or spun down) | amber = SMART attribute at threshold
+#           red solid = SMART says FAILING | red blinking = expected disk missing | off = bay unused
+set -u
+
+CONF="${1:?usage: $0 <config-file> [update|off]}"
+MODE="${2:-update}"
+# shellcheck source=/dev/null
+source "$CONF"
+
+CLI="${CLI:?set CLI in the config file}"
+STATE_DIR="${STATE_DIR:-/run/ugreen-led-status}"
+BRIGHTNESS="${BRIGHTNESS:-64}"
+mkdir -p "$STATE_DIR"
+
+# DXP4800 GT needs the SMBus block-write protocol; DXP2800 uses the default.
+if [ -n "${WRITE_PROTOCOL:-}" ]; then
+  export UGREEN_LEDS_WRITE_PROTOCOL="$WRITE_PROTOCOL"
+fi
+
+WHITE="255 255 255"; GREEN="0 255 0"; BLUE="0 120 255"; AMBER="255 100 0"; RED="255 0 0"
+
+# set_led <led> <"R G B"|off> [solid|"ON_MS OFF_MS"]
+# Writes only when the wanted state differs from the last one written (cached in STATE_DIR).
+set_led() {
+  local name="$1" color="$2" mode="${3:-solid}" want rc
+  want="$color|$mode|$BRIGHTNESS"
+  [ "$(cat "$STATE_DIR/$name" 2>/dev/null)" = "$want" ] && return 0
+  if [ "$color" = off ]; then
+    "$CLI" "$name" -off >/dev/null 2>&1; rc=$?
+  elif [ "$mode" = solid ]; then
+    # shellcheck disable=SC2086
+    "$CLI" "$name" -color $color -on -brightness "$BRIGHTNESS" >/dev/null 2>&1; rc=$?
+  else
+    # shellcheck disable=SC2086
+    "$CLI" "$name" -color $color -blink $mode -brightness "$BRIGHTNESS" >/dev/null 2>&1; rc=$?
+  fi
+  if [ "$rc" -eq 0 ]; then
+    echo "$want" > "$STATE_DIR/$name"
+  else
+    rm -f "$STATE_DIR/$name"
+    logger -t ugreen-led "LED write failed: $name ($want)"
+  fi
+  sleep 0.05
+}
+
+power_state() {
+  local zs
+  if command -v zpool >/dev/null 2>&1; then
+    zs="$(zpool status -x 2>/dev/null)"
+    case "$zs" in
+      "all pools are healthy"|"no pools available"|"") ;;
+      *) set_led power "$AMBER" "500 500"; return ;;
+    esac
+  fi
+  set_led power "$WHITE"
+}
+
+net_state() {
+  local up=0 i gw
+  for i in "${NETIFS[@]}"; do
+    [ "$(cat "/sys/class/net/$i/carrier" 2>/dev/null)" = 1 ] && up=1
+  done
+  if [ "$up" -eq 0 ]; then set_led netdev "$RED" "250 750"; return; fi
+  gw="$(ip route show default 2>/dev/null | awk '{print $3; exit}')"
+  if [ -n "$gw" ] && ping -c1 -W1 "$gw" >/dev/null 2>&1; then
+    set_led netdev "$BLUE"
+  else
+    set_led netdev "$AMBER"
+  fi
+}
+
+disk_state() {
+  local i=1 serial dev rc
+  for serial in "${DISK_SERIALS[@]}"; do
+    if [ "$serial" = "-" ]; then
+      set_led "disk$i" off
+    else
+      dev="$(lsblk -dno NAME,SERIAL 2>/dev/null | awk -v s="$serial" '$2==s {print $1; exit}')"
+      if [ -z "$dev" ]; then
+        set_led "disk$i" "$RED" "250 250"
+      else
+        # -n standby: don't wake a spun-down disk (smartctl then exits with 2)
+        smartctl -n standby -H "/dev/$dev" >/dev/null 2>&1; rc=$?
+        if (( rc & 8 )); then
+          set_led "disk$i" "$RED"
+        elif (( rc & 16 )); then
+          set_led "disk$i" "$AMBER"
+        else
+          set_led "disk$i" "$GREEN"
+        fi
+      fi
+    fi
+    i=$((i + 1))
+  done
+}
+
+case "$MODE" in
+  update)
+    power_state
+    net_state
+    disk_state
+    ;;
+  off)
+    "$CLI" all -off >/dev/null 2>&1
+    rm -f "$STATE_DIR"/*
+    ;;
+  *)
+    echo "unknown mode: $MODE" >&2
+    exit 1
+    ;;
+esac

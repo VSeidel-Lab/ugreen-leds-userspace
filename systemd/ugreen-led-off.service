@@ -1,0 +1,11 @@
+[Unit]
+Description=Turn UGREEN front LEDs off at shutdown
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=/usr/local/bin/ugreen-led-status /etc/ugreen-led-status.conf off
+
+[Install]
+WantedBy=multi-user.target

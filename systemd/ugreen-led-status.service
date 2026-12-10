@@ -1,0 +1,6 @@
+[Unit]
+Description=Update UGREEN front LEDs
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ugreen-led-status /etc/ugreen-led-status.conf update
