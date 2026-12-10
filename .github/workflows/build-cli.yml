@@ -1,0 +1,50 @@
+# Builds a static ugreen_leds_cli from the upstream project (miskcoo/ugreen_leds_controller)
+# and attaches it, with its SHA-256, to a GitHub release of this repo.
+# Run it from the Actions tab ("Run workflow"), giving the upstream tag to build.
+name: Build static ugreen_leds_cli
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: "Upstream tag or commit (v0.4-beta or newer is needed for the DXP4800 GT)"
+        required: true
+        default: "v0.4-beta"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out upstream
+        uses: actions/checkout@v4
+        with:
+          repository: miskcoo/ugreen_leds_controller
+          ref: ${{ inputs.upstream_ref }}
+          path: upstream
+
+      - name: Build (static)
+        run: |
+          cd upstream/cli
+          make
+          file ugreen_leds_cli | tee ../../file.txt
+          grep -q "statically linked" ../../file.txt
+          ./ugreen_leds_cli 2>&1 | head -5
+          sha256sum ugreen_leds_cli | tee ../../ugreen_leds_cli.sha256
+          cp ugreen_leds_cli ../../
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: cli-${{ inputs.upstream_ref }}-${{ github.run_number }}
+          name: ugreen_leds_cli built from upstream ${{ inputs.upstream_ref }}
+          body: |
+            Static x86-64 build of `ugreen_leds_cli` from
+            https://github.com/miskcoo/ugreen_leds_controller at `${{ inputs.upstream_ref }}`,
+            built by this workflow on ubuntu-24.04. No changes to the upstream source.
+            Upstream is MIT-licensed (c) miskcoo.
+          files: |
+            ugreen_leds_cli
+            ugreen_leds_cli.sha256
