@@ -46,7 +46,7 @@ file ugreen_leds_cli                 # must say "statically linked"
 ./ugreen_leds_cli | head -3          # help must list -write-protocol
 ```
 
-Or download it from this repo's Releases, built by the workflow from an unmodified upstream tag, with a SHA-256 file.
+Or download it from this repo's Releases, built by the workflow from an unmodified upstream tag. The build is reproducible: building v0.4-beta on Ubuntu 24.04 gives SHA-256 bda08c13dfbf0da07556604313a4c9f2d0ac64b3565b8ba44bdfc688486e39f5, so you can check a self-built binary against the release.
 
 ## 2. Preflight (any OS)
 
