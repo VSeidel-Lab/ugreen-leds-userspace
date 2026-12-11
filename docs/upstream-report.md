@@ -18,6 +18,6 @@ Thanks for the GT support in v0.4-beta. Results from two DXP4800 GT units and tw
 - Found on `SMBus I801 adapter at 0000:00:1f.4`. The default protocol works.
 - The controller reports disk1–disk4 although the box has 2 bays. At power-on the firmware lights all of them white, so disk3/disk4 need an explicit `-off`.
 
-Running it from a cron job / systemd timer once a minute for status (ZFS pool health, link and gateway, SMART), writing only on change. Scripts are here if useful for others: https://github.com/Pacsterdude/ugreen-leds-userspace
+Running it from a cron job / systemd timer once a minute for status (ZFS pool health, link and gateway, SMART), writing only on change. Scripts are here if useful for others: https://github.com/VSeidel-Lab/ugreen-leds-userspace
 
 Happy to test further builds on the GT.
