@@ -103,6 +103,7 @@ It installs to `/usr/local/bin`, loads `i2c-dev` at boot, copies the draft to `/
 - **Dark LEDs during boot are normal.** The LED controller keeps its state across a reboot, and the shutdown step turns everything off. The LEDs come back when the Post Init command or the timer runs. After a full power cut, the firmware lights all LEDs white until then.
 - **2-bay models:** the LED controller exposes four disk LEDs, and the firmware lights all of them at power-on. Keep the `- -` padding so the unused ones get switched off.
 - **Spun-down disks:** `smartctl -n standby` doesn't wake them, and they show green.
+- **All LEDs stay off and `/run/ugreen-led-status/` is empty?** The cron job (or timer) is probably running the script with `off` instead of `update`. The shutdown command and the cron command look almost identical, so this is easy to mix up. On TrueNAS check with `midclt call cronjob.query | jq -c '.[] | {id, command}'`: the LED entry must end in `ugreen-led-status.conf update`. `all -status` then shows every LED as `status = off`.
 - **Force a full rewrite:** `rm /run/ugreen-led-status/*`. Write failures are logged with tag `ugreen-led` (`journalctl -t ugreen-led`).
 - **To remove:** delete the cron job and init scripts (TrueNAS) or run `./uninstall-systemd.sh`, then `ugreen_leds_cli all -off`.
 
