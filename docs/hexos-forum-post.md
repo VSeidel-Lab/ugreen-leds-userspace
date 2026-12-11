@@ -13,7 +13,7 @@ Out of the box, HexOS leaves the DXP4800 GT's front LEDs in their boot state: po
 **How it works**
 The open-source project [miskcoo/ugreen_leds_controller](https://github.com/miskcoo/ugreen_leds_controller) includes a small command-line tool that talks to the LED chip directly. Its **v0.4-beta** release added DXP4800 GT support. A short script runs it once a minute from a TrueNAS cron job. Everything lives on a pool dataset, so HexOS updates don't remove it.
 
-I've tested it on two DXP4800 GTs (HexOS on TrueNAS 25.10) and two DXP2800s running Proxmox Backup Server. Scripts and full instructions: **https://github.com/Pacsterdude/ugreen-leds-userspace**
+I've tested it on two DXP4800 GTs (HexOS on TrueNAS 25.10) and two DXP2800s running Proxmox Backup Server. Scripts and full instructions: **https://github.com/VSeidel-Lab/ugreen-leds-userspace**
 
 ## Steps (about 15 minutes)
 
